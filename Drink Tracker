@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(CoffeeTrackerApp());
+
+class CoffeeTrackerApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Drink Tracker',
+      theme: ThemeData(
+        primarySwatch: Colors.brown,
+      ),
+      home: DrinkTrackerHomePage(),
+    );
+  }
+}
+
+class Drink {
+  final String name;
+  final int amount; 
+  final DateTime timestamp;
+
+  Drink({required this.name, required this.amount, required this.timestamp});
+}
+
+class DrinkTrackerHomePage extends StatefulWidget {
+  @override
+  _DrinkTrackerHomePageState createState() => _DrinkTrackerHomePageState();
+}
+
+class _DrinkTrackerHomePageState extends State<DrinkTrackerHomePage> {
+  final List<Drink> _drinks = [];
+
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _amountController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _addDrink() {
+    if (_formKey.currentState!.validate()) {
+      final newDrink = Drink(
+        name: _nameController.text,
+        amount: int.parse(_amountController.text),
+        timestamp: DateTime.now(),
+      );
+
+      setState(() {
+        _drinks.insert(0, newDrink);
+      });
+
+      _nameController.clear();
+      _amountController.clear();
+
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _showAddDrinkDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Add New Drink'),
+        content: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                decoration: InputDecoration(
+                  labelText: 'Drink Name',
+                  hintText: 'e.g. Coffee',
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter the drink name';
+                  }
+                  return null;
+                },
+              ),
+              TextFormField(
+                controller: _amountController,
+                decoration: InputDecoration(
+                  labelText: 'Amount (ml)',
+                  hintText: 'e.g. 200',
+                ),
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter the amount';
+                  }
+                  if (int.tryParse(value) == null || int.parse(value) <= 0) {
+                    return 'Please enter a positive number';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _nameController.clear();
+              _amountController.clear();
+              Navigator.of(context).pop();
+            },
+            child: Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: _addDrink,
+            child: Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatTimestamp(DateTime dt) {
+    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} '
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Drink Tracker'),
+      ),
+      body: _drinks.isEmpty
+          ? Center(
+              child: Text(
+                'No drinks recorded yet.\nTap + to add your coffee or other drink!',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, color: Colors.brown[300]),
+              ),
+            )
+          : ListView.builder(
+              itemCount: _drinks.length,
+              itemBuilder: (context, index) {
+                final drink = _drinks[index];
+                return ListTile(
+                  leading: Icon(Icons.local_cafe, color: Colors.brown),
+                  title: Text(drink.name),
+                  subtitle: Text(
+                      'Amount: ${drink.amount} ml\nTime: ${_formatTimestamp(drink.timestamp)}'),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddDrinkDialog,
+        tooltip: 'Add Drink',
+        child: Icon(Icons.add),
+      ),
+    );
+  }
+}
